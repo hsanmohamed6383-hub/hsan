@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المعرض الخاص | Gallery</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #f7f5f6;
+            color: #2d2d30;
+            font-family: system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+            transition: background-color 0.8s ease, background-image 0.8s ease;
+        }
+
+        /* تساقط الصور الدائرية */
+        .falling-image {
+            position: fixed;
+            top: -15%;
+            user-select: none;
+            pointer-events: none;
+            z-index: 9999;
+            animation: fall linear infinite;
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid #ffffff;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15), 0 0 8px rgba(255, 255, 255, 0.8);
+            opacity: 1;
+            filter: brightness(1.1) contrast(1.05);
+            backface-visibility: hidden;
+            transform: translateZ(0);
+            transition: left 0.5s ease;
+        }
+
+        @keyframes fall {
+            0% {
+                top: -15%;
+                transform: translateX(0) rotate(-5deg);
+                opacity: 1;
+            }
+            50% {
+                transform: translateX(10px) rotate(5deg);
+                opacity: 1;
+            }
+            100% {
+                top: 110%;
+                transform: translateX(-10px) rotate(-5deg);
+                opacity: 1;
+            }
+        }
+
+        /* واجهة تسجيل الدخول */
+        #login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .curtain {
+            position: absolute;
+            top: 0;
+            width: 50%;
+            height: 100%;
+            background: radial-gradient(circle at center, #3d0c15 0%, #1a0408 100%);
+            transition: transform 1.2s cubic-bezier(0.77, 0, 0.175, 1);
+            z-index: 1;
+        }
+
+        .curtain-left { left: 0; }
+        .curtain-right { right: 0; }
+
+        .login-card {
+            position: relative;
+            z-index: 2;
+            background: rgba(30, 8, 12, 0.75);
+            backdrop-filter: blur(16px);
+            padding: 40px 30px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 90%;
+            max-width: 380px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .login-card h2 { font-size: 1.6rem; font-weight: 600; margin-bottom: 8px; color: #ffffff; }
+        .login-card p { color: #d6abb1; font-size: 0.88rem; margin-bottom: 25px; }
+
+        .input-group { margin-bottom: 20px; }
+        .input-group input {
+            width: 100%;
+            padding: 13px 16px;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            color: #ffffff;
+            font-size: 0.95rem;
+            outline: none;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            border-color: #e63946;
+            box-shadow: 0 0 10px rgba(230, 57, 70, 0.25);
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 13px;
+            background: #ffffff;
+            color: #2b090e;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .login-btn:hover { background: #fce4e6; }
+
+        .error-message { color: #ff9ebb; font-size: 0.85rem; margin-top: 15px; display: none; }
+
+        #login-screen.open .login-card { opacity: 0; transform: scale(0.9); }
+        #login-screen.open .curtain-left { transform: translateX(-100%); }
+        #login-screen.open .curtain-right { transform: translateX(100%); }
+
+        /* المعرض */
+        #gallery-screen {
+            padding: 40px 20px 60px;
+            opacity: 0;
+            transform: scale(0.98);
+            transition: opacity 0.8s ease 0.3s, transform 0.8s ease 0.3s;
+        }
+
+        #gallery-screen.show { opacity: 1; transform: scale(1); }
+
+        header {
+            max-width: 580px;
+            margin: 0 auto 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 { font-size: 1.4rem; font-weight: 600; color: #1e1e21; letter-spacing: -0.3px; }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid #e2e2e8;
+            color: #55555e;
+            padding: 7px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover { color: #111; border-color: #bbb; background: #ffffff; }
+
+        .feed-container {
+            max-width: 580px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        .media-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.03);
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        .media-content {
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .media-content img, 
+        .media-content video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .card-details { padding: 16px 6px 4px; }
+        .caption-title { font-size: 1.1rem; font-weight: 600; color: #1a1a1c; margin-bottom: 6px; }
+        .caption-text { font-size: 0.95rem; font-weight: 400; line-height: 1.6; color: #4a4a52; }
+
+        .media-card.active-video {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
+            border-color: rgba(255, 255, 255, 1);
+        }
+
+        #color-canvas { display: none; }
+    </style>
+</head>
+<body>
+
+    <canvas id="color-canvas"></canvas>
+
+    <!-- 1. شاشة الدخول -->
+    <div id="login-screen">
+        <div class="curtain curtain-left"></div>
+        <div class="curtain curtain-right"></div>
+        
+        <div class="login-card">
+            <h2>فضايح الافراح</h2>
+            <p>أدخل كلمة السر لعرض الفضايح</p>
+
+            <form id="loginForm">
+                <div class="input-group">
+                    <input type="password" id="passwordInput" placeholder="كلمة السر" required autocomplete="off">
+                </div>
+                <button type="submit" class="login-btn">دخول</button>
+                <div id="errorMsg" class="error-message">كلمة السر غير صحيحة، حاول مرة أخرى.</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. شاشة المعرض -->
+    <div id="gallery-screen">
+        <header>
+            <h1>المعرض الخاصة</h1>
+            <button class="logout-btn" onclick="logout()">خروج</button>
+        </header>
+
+        <div class="feed-container">
+
+            <!-- صورة -->
+            <div class="media-card">
+                <div class="media-content">
+                    <img src="https://i.ibb.co/ZRkFcr4P/IMG-20260811-192336.jpg" alt="صورة">
+                </div>
+                <div class="card-details">
+                    <div class="caption-title">الكل بيقول ان بقه كبير بس هي مش مصدقه😂</div>
+                    <div class="caption-text"></div>
+                </div>
+            </div>
+
+            <!-- فيديو 1 -->
+            <div class="media-card">
+                <div class="media-content">
+                    <video class="dynamic-video" controls playsinline preload="metadata" crossorigin="anonymous">
+                        <source src="https://files.catbox.moe/er3bme.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <div class="card-details">
+                    <div class="caption-title">هروح الفرح اسقف بس" انا 😂💃</div>
+                </div>
+            </div>
+
+            <!-- فيديو 2 -->
+            <div class="media-card">
+                <div class="media-content">
+                    <video class="dynamic-video" controls playsinline preload="metadata" crossorigin="anonymous">
+                        <source src="https://files.catbox.moe/qcqdpi.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <div class="card-details">
+                    <div class="caption-title">انا مع اول اغنيه اشتغلت بعت ما قولت مش هرقص😂</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const CORRECT_PASSWORD = "رحمه";
+        const DEFAULT_BG = "#f7f5f6";
+
+        const customImages = [
+            "https://i.ibb.co/677LX3pB/FB-IMG-1786461552102.jpg",
+            "https://i.ibb.co/KpbcfXSK/FB-IMG-1786461559807.jpg",
+            "https://i.ibb.co/cK8bBMQX/FB-IMG-1786461566911.jpg"
+        ];
+
+        let fallingElements = [];
+
+        function getRandomPosition(isSideOnly = false, activeCardBounds = null) {
+            const screenWidth = window.innerWidth;
+            if (isSideOnly && activeCardBounds) {
+                const cardLeft = activeCardBounds.left;
+                const cardRight = activeCardBounds.right;
+                const leftZoneWidth = Math.max(cardLeft - 60, 20);
+                const rightZoneStart = cardRight + 10;
+                const rightZoneWidth = screenWidth - rightZoneStart - 60;
+
+                if (Math.random() < 0.5 && leftZoneWidth > 20) {
+                    return Math.random() * leftZoneWidth;
+                } else if (rightZoneWidth > 20) {
+                    return rightZoneStart + (Math.random() * rightZoneWidth);
+                }
+            }
+            return Math.random() * (screenWidth - 70);
+        }
+
+        function startFallingImages() {
+            const container = document.body;
+            for (let i = 0; i < 18; i++) {
+                if (customImages.length === 0) break;
+                const img = document.createElement('img');
+                img.classList.add('falling-image');
+                img.src = customImages[i % customImages.length];
+                
+                const initialLeft = getRandomPosition();
+                img.style.left = initialLeft + 'px';
+                img.style.animationDuration = (Math.random() * 3 + 5) + 's';
+                img.style.animationDelay = Math.random() * 4 + 's';
+                
+                container.appendChild(img);
+                fallingElements.push(img);
+            }
+        }
+
+        function repositionFallingImages(isSideOnly = false, activeCard = null) {
+            const bounds = activeCard ? activeCard.getBoundingClientRect() : null;
+            fallingElements.forEach(img => {
+                const newLeft = getRandomPosition(isSideOnly, bounds);
+                img.style.left = newLeft + 'px';
+            });
+        }
+
+        if (sessionStorage.getItem('authenticated') === 'true') {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('gallery-screen').classList.add('show');
+            startFallingImages();
+            initScrollObserver();
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (document.getElementById('passwordInput').value.trim() === CORRECT_PASSWORD) {
+                sessionStorage.setItem('authenticated', 'true');
+                startFallingImages();
+                openCurtainAnimation();
+                setTimeout(initScrollObserver, 1200);
+            } else {
+                document.getElementById('errorMsg').style.display = "block";
+            }
+        });
+
+        function openCurtainAnimation() {
+            const loginScreen = document.getElementById('login-screen');
+            document.getElementById('gallery-screen').classList.add('show');
+            loginScreen.classList.add('open');
+            setTimeout(() => { loginScreen.style.display = 'none'; }, 1200);
+        }
+
+        function logout() {
+            sessionStorage.removeItem('authenticated');
+            location.reload();
+        }
+
+        // محرك تحليل الألوان
+        const canvas = document.getElementById('color-canvas');
+        const ctx = canvas.getContext('2d');
+        let currentPlayingVideo = null;
+        let colorLoopId = null;
+
+        function startColorExtraction(video) {
+            currentPlayingVideo = video;
+            const card = video.closest('.media-card');
+
+            document.querySelectorAll('.media-card').forEach(c => c.classList.remove('active-video'));
+            card.classList.add('active-video');
+            repositionFallingImages(true, card);
+
+            if (colorLoopId) cancelAnimationFrame(colorLoopId);
+            processVideoFrame();
+        }
+
+        function stopColorExtraction() {
+            if (colorLoopId) cancelAnimationFrame(colorLoopId);
+            currentPlayingVideo = null;
+
+            document.querySelectorAll('.media-card').forEach(c => c.classList.remove('active-video'));
+            document.body.style.backgroundColor = DEFAULT_BG;
+            document.body.style.backgroundImage = 'none';
+            repositionFallingImages(false);
+        }
+
+        function processVideoFrame() {
+            if (!currentPlayingVideo || currentPlayingVideo.paused || currentPlayingVideo.ended) {
+                return;
+            }
+
+            canvas.width = 20;
+            canvas.height = 20;
+
+            try {
+                ctx.drawImage(currentPlayingVideo, 0, 0, 20, 20);
+                const frameData = ctx.getImageData(0, 0, 20, 20).data;
+
+                let selectedR = 0, selectedG = 0, selectedB = 0;
+                let maxSaturation = -1;
+
+                for (let i = 0; i < frameData.length; i += 4) {
+                    let r = frameData[i];
+                    let g = frameData[i + 1];
+                    let b = frameData[i + 2];
+
+                    const max = Math.max(r, g, b);
+                    const min = Math.min(r, g, b);
+                    const saturation = max === 0 ? 0 : (max - min) / max;
+                    const brightness = max;
+
+                    if (brightness > 30 && brightness < 240 && saturation > 0.15) {
+                        if (saturation > maxSaturation) {
+                            maxSaturation = saturation;
+                            selectedR = r;
+                            selectedG = g;
+                            selectedB = b;
+                        }
+                    }
+                }
+
+                if (maxSaturation === -1) {
+                    selectedR = frameData[0];
+                    selectedG = frameData[1];
+                    selectedB = frameData[2];
+                }
+
+                let softR = Math.floor((selectedR + 235) / 2);
+                let softG = Math.floor((selectedG + 235) / 2);
+                let softB = Math.floor((selectedB + 235) / 2);
+
+                document.body.style.backgroundImage = `radial-gradient(circle at center, rgb(${softR}, ${softG}, ${softB}) 0%, #f7f5f6 100%)`;
+
+            } catch (e) {}
+
+            colorLoopId = requestAnimationFrame(processVideoFrame);
+        }
+
+        // ربط الأحداث ومراقبة السكرول
+        const videos = Array.from(document.querySelectorAll('.dynamic-video'));
+
+        videos.forEach(video => {
+            video.addEventListener('play', function() {
+                videos.forEach(v => {
+                    if (v !== video) v.pause();
+                });
+                startColorExtraction(video);
+            });
+
+            video.addEventListener('pause', function() {
+                if (currentPlayingVideo === video) stopColorExtraction();
+            });
+
+            video.addEventListener('ended', function() {
+                if (currentPlayingVideo === video) stopColorExtraction();
+            });
+        });
+
+        function initScrollObserver() {
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                threshold: 0.6
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    const video = entry.target.querySelector('video');
+                    if (video) {
+                        if (entry.isIntersecting) {
+                            video.play().catch(() => {
+                                video.muted = true;
+                                video.play();
+                            });
+                        } else {
+                            video.pause();
+                        }
+                    }
+                });
+            }, observerOptions);
+
+            document.querySelectorAll('.media-card').forEach(card => {
+                if (card.querySelector('video')) {
+                    observer.observe(card);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
